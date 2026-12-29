@@ -1,21 +1,31 @@
-import { ProjectsSection } from "@/components/site/ProjectsSection";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BrainCircuit,
-  CalendarClock,
-  Code2,
-  Cpu,
-  Database,
-  Gauge,
-  Plug,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-} from "lucide-react";
-import { motion, Variants } from "framer-motion";
+import { createFileRoute } from "@tanstack/react-router";
+import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { lazy, Suspense, useRef, type CSSProperties } from "react";
+import { ClientsStrip, ProjectsSection } from "@/components/site/ProjectsSection";
+import { OperationMap } from "@/components/site/OperationMap";
+import { openContact } from "@/components/site/contactModalStore";
+import { ProductsSection } from "@/components/site/ProductsSection";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { useScrollReveal } from "@/components/site/useScrollReveal";
+import { useI18n } from "@/lib/i18n";
+
+const ServicesSection = lazy(() =>
+  import("@/components/site/ServicesSection").then((m) => ({ default: m.ServicesSection })),
+);
+const ProcessSection = lazy(() =>
+  import("@/components/site/ProcessSection").then((m) => ({ default: m.ProcessSection })),
+);
+const StandardsSection = lazy(() =>
+  import("@/components/site/StandardsSection").then((m) => ({ default: m.StandardsSection })),
+);
+const FaqSection = lazy(() =>
+  import("@/components/site/FaqSection").then((m) => ({ default: m.FaqSection })),
+);
+const ClosingSection = lazy(() =>
+  import("@/components/site/ClosingSection").then((m) => ({ default: m.ClosingSection })),
+);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,274 +55,199 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const SERVICES = [
-  {
-    icon: Code2,
-    title: "Software a la medida",
-    text: "Plataformas internas que se ajustan a su operación real, no al revés.",
-    span: "md:col-span-2",
-  },
-  {
-    icon: Plug,
-    title: "Integraciones y APIs",
-    text: "ERP, facturación electrónica, pasarelas y logística conectados sin fricción.",
-    span: "",
-  },
-  {
-    icon: BrainCircuit,
-    title: "IA aplicada",
-    text: "Agentes, lectura de documentos y automatización con modelos actuales.",
-    span: "",
-  },
-  {
-    icon: Smartphone,
-    title: "Apps móviles",
-    text: "iOS y Android con backend propio y despliegue continuo.",
-    span: "",
-  },
-  {
-    icon: Database,
-    title: "Datos y tableros",
-    text: "Indicadores confiables para decidir con evidencia.",
-    span: "",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Soporte y evolución",
-    text: "Mantenimiento, seguridad y mejoras continuas con acuerdos claros.",
-    span: "md:col-span-2",
-  },
-];
-
-const PROCESS = [
-  { step: "01", title: "Descubrimiento", text: "Entendemos su operación y definimos el alcance mínimo viable." },
-  { step: "02", title: "Diseño y arquitectura", text: "Prototipo navegable y decisiones técnicas sobre la mesa." },
-  { step: "03", title: "Construcción por sprints", text: "Entregas cada dos semanas, con demo y ajustes." },
-  { step: "04", title: "Operación", text: "Despliegue, capacitación, monitoreo y evolución." },
-];
-
-// --- Animaciones ---
-const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-};
-
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-    },
-  },
-};
+const d = (ms: number) => ({ "--d": ms }) as CSSProperties;
 
 function Index() {
+  useScrollReveal();
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  // Al salir del hero: el texto sube y se apaga, el mapa se queda un poco atrás.
+  const textY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -72]);
+  const textOpacity = useTransform(scrollYProgress, [0, 0.85], [1, reduce ? 1 : 0.2]);
+  const mapY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 56]);
+  const mapScale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 0.95]);
+
   return (
-    <div className="min-h-screen bg-background ">
+    <div className="min-h-screen overflow-x-clip bg-background">
+      {/* Cortina de entrada: solo en la primera visita de la sesión */}
+      <div className="cb-intro" aria-hidden>
+        <img src="/logo.png" alt="" className="cb-intro__mark" />
+        <span className="cb-intro__name">CEREBIIA</span>
+        <span className="cb-intro__line signal-line-x" />
+      </div>
+
       <SiteHeader />
 
-      <main>
+      <main id="contenido">
         {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div className="aurora opacity-70" aria-hidden />
-          <motion.div 
-            className="relative mx-auto max-w-7xl px-5 py-20 md:py-28"
-            initial="hidden"
-            animate="visible"
-            variants={staggerContainer}
-          >
-            <motion.span variants={fadeUp} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/50 px-4 py-1.5 text-xs text-muted-foreground">
-              <Sparkles className="size-3.5 text-brand-cyan" aria-hidden />
-              Fábrica de software colombiana
-            </motion.span>
+        <section ref={heroRef} className="relative overflow-hidden">
+          {/* Planos diagonales luminosos en escritorio */}
+          <div
+            className="cb-hero-plane pointer-events-none absolute top-0 right-0 hidden h-[640px] w-[58%] opacity-90 lg:block dark:opacity-55"
+            style={{
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 14%, black 76%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent 0%, black 14%, black 76%, transparent 100%)",
+            }}
+            aria-hidden
+          />
+          <div
+            className="cb-hero-plane-accent pointer-events-none absolute top-4 right-0 hidden h-[520px] w-[50%] opacity-85 lg:block dark:opacity-45"
+            style={{
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 18%, black 78%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent 0%, black 18%, black 78%, transparent 100%)",
+            }}
+            aria-hidden
+          />
+          {/* Atmósfera luminosa dedicada para móvil y tablet (< lg) */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[560px] lg:hidden"
+            style={{
+              background:
+                "radial-gradient(85% 55% at 50% 0%, color-mix(in oklab, var(--brand-cyan) 16%, transparent), transparent 68%), radial-gradient(75% 50% at 92% 44%, color-mix(in oklab, var(--brand-violet) 15%, transparent), transparent 72%), radial-gradient(65% 45% at 8% 52%, color-mix(in oklab, var(--brand-blue) 12%, transparent), transparent 70%)",
+            }}
+            aria-hidden
+          />
+          <div
+            className="cb-hero-plane pointer-events-none absolute top-44 -right-12 h-[340px] w-[115%] -skew-y-6 opacity-55 lg:hidden dark:opacity-35"
+            style={{
+              maskImage: "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, transparent 0%, black 22%, black 78%, transparent 100%)",
+            }}
+            aria-hidden
+          />
+          {/* Halo suave adicional para escritorio */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 hidden h-[760px] opacity-70 lg:block dark:opacity-90"
+            style={{
+              background:
+                "radial-gradient(48% 48% at 78% 36%, color-mix(in oklab, var(--brand-blue) 14%, transparent), transparent 72%), radial-gradient(36% 38% at 14% 18%, color-mix(in oklab, var(--brand-cyan) 8%, transparent), transparent 70%)",
+            }}
+            aria-hidden
+          />
 
-            <motion.h1 variants={fadeUp} className="mt-6 max-w-4xl text-4xl leading-tight font-extrabold md:text-6xl">
-              Software a la medida que <span className="brand-gradient-text">piensa como su empresa</span>
-            </motion.h1>
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pt-5 pb-10 sm:gap-12 sm:px-5 sm:pt-10 sm:pb-12 md:pt-16 lg:grid-cols-[0.98fr_1.06fr] lg:gap-10 lg:pt-20 lg:pb-18">
+            <m.div
+              style={{ y: textY, opacity: textOpacity }}
+              className="min-w-0 text-center lg:text-left"
+            >
+              <h1 className="display-wide mx-auto max-w-[14ch] text-[2.35rem] leading-[1.03] font-extrabold tracking-tight sm:max-w-none sm:text-6xl lg:mx-0 lg:text-[4.5rem]">
+                <span className="cb-line">
+                  <span style={d(90)}>{t("Software que", "Software that", "Software que", "Un logiciel qui")}</span>
+                </span>
+                <span className="cb-line">
+                  <span style={d(180)}>{t("piensa como", "thinks like", "pensa como", "pense comme")}</span>
+                </span>
+                <span className="cb-line">
+                  <span style={d(270)}>
+                    {t("su empresa", "your business", "sua empresa", "votre entreprise")}
+                    <span className="text-brand-cyan">.</span>
+                  </span>
+                </span>
+              </h1>
 
-            <motion.p variants={fadeUp} className="mt-6 max-w-2xl text-lg text-muted-foreground">
-              En Cerebiia S.A.S diseñamos, construimos y operamos plataformas para compañías que ya
-              no caben en una hoja de cálculo. Cotice en línea, deje su guía de proyecto y hable con
-              el equipo que lo va a construir.
-            </motion.p>
-
-            <motion.div variants={fadeUp} className="mt-9">
-              <Link
-                to="/cotizar"
-                className="btn-solid group inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-semibold text-primary-foreground transition-transform hover:scale-[1.03]"
+              <p
+                className="cb-fade mx-auto mt-4 max-w-[30rem] text-[15px] leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg lg:mx-0 lg:max-w-[31rem]"
+                style={d(430)}
               >
-                Cotizar mi proyecto en 2 minutos
-                <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden />
-              </Link>
-            </motion.div>
+                {t(
+                  "Diseñamos software a la medida y operamos cinco plataformas propias en producción. Un mismo equipo de ingeniería, del primer prototipo al soporte diario.",
+                  "We engineer custom software and operate five proprietary platforms in production. One dedicated team, from first prototype to daily support.",
+                  "Desenvolvemos software sob medida e operamos cinco plataformas próprias em produção. Uma única equipe de engenharia, do primeiro protótipo ao suporte diário.",
+                  "Nous concevons des logiciels sur mesure et exploitons cinq plateformes propriétaires en production. Une seule équipe d'ingénierie, du premier prototype au support quotidien.",
+                )}
+              </p>
 
-            <motion.dl variants={staggerContainer} className="mt-14 grid gap-4 sm:grid-cols-3">
-              {[
-                { k: "Estimación inmediata", v: "Rango de inversión y tiempo al instante" },
-                { k: "Brief guiado", v: "Deje su guía sin reuniones previas" },
-                { k: "Ruta directa", v: "Los casos grandes llegan a dirección de desarrollo" },
-              ].map((item) => (
-                <motion.div variants={fadeUp} key={item.k} className="bento p-5">
-                  <dt className="text-sm font-semibold text-brand-cyan">{item.k}</dt>
-                  <dd className="mt-2 text-sm text-muted-foreground">{item.v}</dd>
-                </motion.div>
-              ))}
-            </motion.dl>
-          </motion.div>
-        </section>
-
-        {/* Bento de servicios */}
-        <section className="mx-auto max-w-7xl px-5 py-16 md:py-24">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-            variants={staggerContainer}
-          >
-            <motion.h2 variants={fadeUp} className="text-3xl font-bold md:text-4xl">Lo que construimos</motion.h2>
-            <motion.p variants={fadeUp} className="mt-3 max-w-2xl text-muted-foreground">
-              Un equipo, varias capacidades. Combinamos producto, ingeniería y datos según lo que su
-              negocio necesita mover este trimestre.
-            </motion.p>
-
-            <motion.div variants={staggerContainer} className="mt-10 grid auto-rows-[minmax(150px,auto)] gap-4 md:grid-cols-4">
-              {SERVICES.map((service) => (
-                <motion.article variants={fadeUp} key={service.title} className={`bento flex flex-col p-6 ${service.span}`}>
-                  <service.icon className="size-7 text-brand-cyan" aria-hidden />
-                  <h3 className="mt-4 text-xl font-semibold">{service.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{service.text}</p>
-                </motion.article>
-              ))}
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="mt-6">
-              <Link
-                to="/servicios"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-brand-cyan hover:underline"
+              <div
+                className="cb-fade mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3 lg:justify-start"
+                style={d(560)}
               >
-                Ver el detalle de cada servicio <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Herramientas interactivas */}
-        <section className="mx-auto max-w-7xl px-5 pb-16 md:pb-24">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-            variants={staggerContainer}
-            className="grid gap-4 md:grid-cols-5"
-          >
-            <motion.article variants={fadeUp} className="bento glow-cyan relative flex flex-col justify-between p-8 md:col-span-3">
-              <div>
-                <Gauge className="size-8 text-brand-cyan" aria-hidden />
-                <h2 className="mt-4 text-2xl font-bold md:text-3xl">
-                  Cotizador interactivo + brief guiado
-                </h2>
-                <p className="mt-3 text-muted-foreground">
-                  Responda seis pasos sobre su caso: tipo de proyecto, módulos, plataformas,
-                  integraciones y urgencia. Verá un rango aproximado de inversión y tiempo, y podrá
-                  descargar la guía del proyecto para su equipo.
-                </p>
+                <button
+                  type="button"
+                  onClick={() => openContact("cotizar")}
+                  className="btn-solid group inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold sm:px-6 sm:py-3.5 sm:text-[15px]"
+                >
+                  <span>{t("Cotizar mi proyecto", "Request a quote", "Orçar meu projeto", "Demander un devis")}</span>
+                  <ArrowRight
+                    className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openContact("agendar")}
+                  className="btn-outline inline-flex items-center justify-center gap-2 rounded-xl bg-card/85 px-5 py-3 text-sm font-semibold backdrop-blur-sm sm:px-6 sm:py-3.5 sm:text-[15px]"
+                >
+                  <CalendarDays className="size-4 text-brand-cyan" aria-hidden />
+                  <span>{t("Agendar una sesión", "Book a session", "Agendar uma sessão", "Réserver une session")}</span>
+                </button>
               </div>
-              <Link
-                to="/cotizar"
-                className="btn-solid mt-8 inline-flex w-fit items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-primary-foreground"
-              >
-                Empezar mi cotización <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </motion.article>
 
-            <motion.article variants={fadeUp} className="bento glow-magenta flex flex-col justify-between p-8 md:col-span-2">
-              <div>
-                <CalendarClock className="size-8 text-brand-magenta" aria-hidden />
-                <h2 className="mt-4 text-2xl font-bold">Agende una sesión</h2>
-                <p className="mt-3 text-muted-foreground">
-                  Escoja día, franja y canal. Si su proyecto es grande, la solicitud se marca como
-                  prioridad alta y llega directo a la dirección de desarrollo.
-                </p>
-              </div>
-              <Link
-                to="/agendar"
-                className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-semibold hover:bg-secondary"
+              {/* Cifras de respaldo claras: barra compacta con divisores en móvil, editorial en escritorio */}
+              <dl
+                className="cb-fade mx-auto mt-7 grid max-w-[31rem] grid-cols-3 divide-x divide-border/75 rounded-2xl border border-border/75 bg-card/75 px-1 py-3.5 shadow-[0_10px_30px_-20px_rgba(12,18,48,0.12)] backdrop-blur-md sm:mt-10 lg:mx-0 lg:gap-5 lg:divide-x-0 lg:rounded-none lg:border-0 lg:border-t lg:border-border/80 lg:bg-transparent lg:px-0 lg:pt-6 lg:pb-0 lg:shadow-none lg:backdrop-blur-none"
+                style={d(680)}
               >
-                Reservar cita <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </motion.article>
-          </motion.div>
-        </section>
-        
-        {/* Proyectos y Aliados */}
-        <ProjectsSection />
-        
-        {/* Proceso */}
-        <section className="mx-auto max-w-7xl px-5 pb-16 md:pb-24">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-            variants={staggerContainer}
-          >
-            <motion.h2 variants={fadeUp} className="text-3xl font-bold md:text-4xl">Cómo trabajamos</motion.h2>
-            <motion.div variants={staggerContainer} className="mt-10 grid gap-4 md:grid-cols-4">
-              {PROCESS.map((item) => (
-                <motion.article variants={fadeUp} key={item.step} className="bento p-6">
-                  <span className="brand-gradient-text text-3xl font-extrabold">{item.step}</span>
-                  <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{item.text}</p>
-                </motion.article>
-              ))}
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* Cierre */}
-        <section className="mx-auto max-w-7xl px-5 pb-20">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-            variants={fadeUp}
-            className="bento relative overflow-hidden p-8 md:p-14"
-          >
-            <div className="aurora opacity-60" aria-hidden />
-            <div className="relative grid items-center gap-10 md:grid-cols-[1fr_auto]">
-              <div>
-                <Cpu className="size-8 text-brand-cyan" aria-hidden />
-                <h2 className="mt-4 text-3xl font-bold md:text-4xl">
-                  Cuéntenos su caso. Nosotros traemos la ingeniería.
-                </h2>
-                <p className="mt-4 max-w-xl text-muted-foreground">
-                  Una descripción clara de su necesidad nos ahorra semanas. Use el cotizador para
-                  dejar su guía o agende directamente con el equipo.
-                </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <Link
-                    to="/cotizar"
-                    className="btn-solid inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Cotizar ahora
-                  </Link>
-                  <a
-                    href="mailto:contacto@cerebiia.com"
-                    className="btn-solid inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Escribirnos
-                  </a>
+                <div className="flex flex-col-reverse px-2 lg:px-0">
+                  <dt className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">
+                    {t("Empresas activas", "Active companies", "Empresas ativas", "Entreprises actives")}
+                  </dt>
+                  <dd className="display-wide whitespace-nowrap text-xl font-extrabold text-foreground tabular-nums sm:text-[1.75rem]">
+                    +50
+                  </dd>
                 </div>
-              </div>
-              <img
-                src="/logo.png"
-                alt="Marca de Cerebiia S.A.S"
-                className="mx-auto hidden w-48 md:block"
-                loading="lazy"
-              />
-            </div>
-          </motion.div>
+                <div className="flex flex-col-reverse px-2 lg:px-0">
+                  <dt className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">
+                    {t("Plataformas propias", "Proprietary platforms", "Plataformas próprias", "Plateformes propres")}
+                  </dt>
+                  <dd className="display-wide whitespace-nowrap text-xl font-extrabold text-foreground tabular-nums sm:text-[1.75rem]">
+                    5
+                  </dd>
+                </div>
+                <div className="flex flex-col-reverse px-2 lg:px-0">
+                  <dt className="mt-1 text-[11px] leading-tight text-muted-foreground sm:text-xs">
+                    {t("Respuesta técnica", "Technical reply", "Resposta técnica", "Réponse technique")}
+                  </dt>
+                  <dd className="display-wide whitespace-nowrap text-xl font-extrabold text-foreground tabular-nums sm:text-[1.75rem]">
+                    &lt; 24 h
+                  </dd>
+                </div>
+              </dl>
+            </m.div>
+
+            <m.div style={{ y: mapY, scale: mapScale }} className="min-w-0">
+              <OperationMap className="lg:max-w-none" />
+            </m.div>
+          </div>
+
+          {/* Clientes reales, a la vista desde el primer scroll */}
+          <div
+            className="cb-fade relative mx-auto max-w-7xl px-4 pb-12 sm:px-5 sm:pb-16 md:pb-20"
+            style={d(920)}
+          >
+            <ClientsStrip />
+          </div>
         </section>
+
+        <ProductsSection />
+
+        <ProjectsSection />
+
+        <Suspense fallback={<div className="min-h-40" aria-hidden />}>
+          <ServicesSection />
+
+          <ProcessSection />
+
+          <StandardsSection />
+
+          <FaqSection />
+
+          <ClosingSection />
+        </Suspense>
       </main>
 
       <SiteFooter />

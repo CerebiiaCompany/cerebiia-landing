@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,10 +7,14 @@ import { motion, Variants } from "framer-motion";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { submitAppointment } from "@/lib/leads.functions";
+import { sendToWeb3Forms, submitEverywhere } from "@/lib/web3forms";
 import { appointmentSchema } from "@/lib/leads.schemas";
 import { CHANNELS, TIME_SLOTS } from "@/lib/estimate";
 
 export const Route = createFileRoute("/agendar")({
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Agendar una sesión — Cerebiia S.A.S" },
@@ -78,7 +82,24 @@ function AgendarPage() {
 
     setSending(true);
     try {
-      await submit({ data: parsed.data });
+      const data = parsed.data;
+      await submitEverywhere(
+        () => submit({ data }),
+        () =>
+          sendToWeb3Forms({
+            subject: `Nueva cita: ${data.fullName}, ${data.preferredDate}`,
+            name: data.fullName,
+            email: data.email,
+            Empresa: data.company || "-",
+            Teléfono: data.phone || "-",
+            Fecha: data.preferredDate,
+            Franja: TIME_SLOTS.find((slot) => slot.id === data.timeSlot)?.label ?? data.timeSlot,
+            Canal: CHANNELS.find((channel) => channel.id === data.channel)?.label ?? data.channel,
+            Tema: data.topic,
+            Notas: data.notes || "-",
+          }),
+        "No pudimos registrar la cita. Intente de nuevo o escríbanos por WhatsApp.",
+      );
       setDone(true);
       toast.success("Cita solicitada. Confirmamos por correo.");
     } catch (error) {

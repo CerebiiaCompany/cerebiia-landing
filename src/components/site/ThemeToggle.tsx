@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -12,6 +13,7 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
@@ -32,9 +34,17 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
-      title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
-      className={`inline-flex size-10 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-secondary ${className}`}
+      aria-label={
+        theme === "dark"
+          ? t("Activar modo claro", "Switch to light mode", "Ativar modo claro", "Passer en mode clair")
+          : t("Activar modo oscuro", "Switch to dark mode", "Ativar modo escuro", "Passer en mode sombre")
+      }
+      title={
+        theme === "dark"
+          ? t("Modo claro", "Light mode", "Modo claro", "Mode clair")
+          : t("Modo oscuro", "Dark mode", "Modo escuro", "Mode sombre")
+      }
+      className={`inline-flex size-9 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:bg-secondary ${className}`}
     >
       {theme === "dark" ? (
         <Sun className="size-4.5" aria-hidden />

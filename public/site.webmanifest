@@ -1,0 +1,21 @@
+{
+  "name": "Cerebiia S.A.S",
+  "short_name": "Cerebiia",
+  "description": "Software a la medida y plataformas propias en producción.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafbfe",
+  "theme_color": "#0d0f22",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

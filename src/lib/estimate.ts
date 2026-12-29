@@ -28,8 +28,8 @@ export const PROJECT_TYPES: Option[] = [
   },
   {
     id: "ecommerce",
-    label: "Tienda en línea",
-    description: "Catálogo, pagos y logística.",
+    label: "Portal de clientes / B2B",
+    description: "Portales privados, pedidos corporativos y operación conectada.",
     base: 18_000_000,
     weeks: 7,
   },
@@ -50,7 +50,7 @@ export const PROJECT_TYPES: Option[] = [
   {
     id: "integraciones",
     label: "Integraciones y APIs",
-    description: "Conectar sistemas existentes (ERP, CRM, facturación).",
+    description: "Conectar sistemas existentes (ERP, CRM, contabilidad y APIs).",
     base: 14_000_000,
     weeks: 5,
   },
@@ -60,7 +60,7 @@ export const SCOPE_MODULES: Option[] = [
   { id: "auth", label: "Usuarios y roles", base: 3_200_000, weeks: 1 },
   { id: "dashboard", label: "Panel con indicadores", base: 4_500_000, weeks: 2 },
   { id: "pagos", label: "Pagos en línea", base: 5_200_000, weeks: 2 },
-  { id: "facturacion", label: "Facturación electrónica", base: 7_800_000, weeks: 3 },
+  { id: "facturacion", label: "Flujos de aprobación y auditoría", base: 7_800_000, weeks: 3 },
   { id: "inventario", label: "Inventario / bodegas", base: 6_400_000, weeks: 2 },
   { id: "crm", label: "CRM y seguimiento comercial", base: 5_600_000, weeks: 2 },
   { id: "reportes", label: "Reportes y exportables", base: 3_400_000, weeks: 1 },
@@ -78,7 +78,7 @@ export const PLATFORMS: Option[] = [
 
 export const INTEGRATIONS: Option[] = [
   { id: "erp", label: "ERP (SAP, Siigo, World Office)", base: 5_500_000, weeks: 2 },
-  { id: "dian", label: "DIAN / facturación", base: 6_200_000, weeks: 2 },
+  { id: "dian", label: "CRM (HubSpot, Salesforce, Zoho)", base: 6_200_000, weeks: 2 },
   { id: "pasarela", label: "Pasarela de pagos", base: 3_800_000, weeks: 1 },
   { id: "whatsapp", label: "WhatsApp Business", base: 3_400_000, weeks: 1 },
   { id: "logistica", label: "Transportadoras / logística", base: 4_200_000, weeks: 1 },

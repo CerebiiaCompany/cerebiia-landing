@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { motion, Variants } from "framer-motion";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { submitQuote } from "@/lib/leads.functions";
+import { sendToWeb3Forms, submitEverywhere } from "@/lib/web3forms";
 import { quoteSchema } from "@/lib/leads.schemas";
 import {
   BUDGET_RANGES,
@@ -21,6 +22,9 @@ import {
 } from "@/lib/estimate";
 
 export const Route = createFileRoute("/cotizar")({
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Cotizador de proyectos — Cerebiia S.A.S" },
@@ -144,7 +148,20 @@ function CotizarPage() {
 
     setSending(true);
     try {
-      await submit({ data: parsed.data });
+      const data = parsed.data;
+      await submitEverywhere(
+        () => submit({ data }),
+        () =>
+          sendToWeb3Forms({
+            subject: `Nueva cotización: ${data.fullName}${data.company ? ` (${data.company})` : ""}`,
+            name: data.fullName,
+            email: data.email,
+            Empresa: data.company || "-",
+            Teléfono: data.phone || "-",
+            "Guía del proyecto": briefText,
+          }),
+        "No pudimos registrar la solicitud. Intente de nuevo o escríbanos por WhatsApp.",
+      );
       setDone(true);
       toast.success("Solicitud enviada. Le escribiremos muy pronto.");
     } catch (error) {

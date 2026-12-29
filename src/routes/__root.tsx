@@ -1,4 +1,5 @@
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { I18nProvider, useI18n } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -8,27 +9,52 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { domAnimation, LazyMotion } from "framer-motion";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
+
+const ContactModal = lazy(() =>
+  import("@/components/site/ContactModal").then((m) => ({ default: m.ContactModal })),
+);
+const Toaster = lazy(() =>
+  import("@/components/ui/sonner").then((m) => ({ default: m.Toaster })),
+);
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
+  const { t } = useI18n();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="brand-gradient-text text-7xl font-bold">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Página no encontrada</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          La página que busca no existe o fue movida.
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(50% 50% at 50% 35%, color-mix(in oklab, var(--brand-cyan) 12%, transparent), transparent 70%)",
+        }}
+        aria-hidden
+      />
+      <div className="cb-surface-card relative max-w-md overflow-hidden p-8 text-center sm:p-10">
+        <div className="signal-line-x absolute inset-x-0 top-0 h-[2px] opacity-85" aria-hidden />
+        <img src="/logo.png" alt="Cerebiia S.A.S" className="mx-auto h-10 w-auto" />
+        <h1 className="display-wide brand-gradient-text mt-4 text-7xl font-extrabold">404</h1>
+        <h2 className="display-wide mt-3 text-xl font-bold text-foreground">
+          {t("Página no encontrada", "Page not found", "Página não encontrada", "Page introuvable")}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          {t(
+            "La página que busca no existe o fue movida.",
+            "The page you're looking for doesn't exist or was moved.",
+            "A página que você procura não existe ou foi movida.",
+            "La page que vous recherchez n'existe pas ou a été déplacée.",
+          )}
         </p>
         <div className="mt-6">
           <Link
             to="/"
-            className="btn-solid inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+            className="btn-solid inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-primary-foreground"
           >
-            Volver al inicio
+            {t("Volver al inicio", "Back to home", "Voltar ao início", "Retour à l'accueil")}
           </Link>
         </div>
       </div>
@@ -36,35 +62,39 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    const normalized = error instanceof Error ? error : new Error(String(error));
+    reportLovableError(normalized, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+      <div className="cb-surface-card relative max-w-md overflow-hidden p-8 text-center sm:p-10">
+        <div className="signal-line-x absolute inset-x-0 top-0 h-[2px] opacity-85" aria-hidden />
+        <img src="/logo.png" alt="Cerebiia S.A.S" className="mx-auto h-10 w-auto" />
+        <h1 className="display-wide mt-4 text-xl font-bold tracking-tight text-foreground">
           Esta página no cargó
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Algo falló de nuestro lado. Puede intentar de nuevo o volver al inicio.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+            className="btn-solid inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-primary-foreground"
           >
             Intentar de nuevo
           </button>
           <a
             href="/"
-            className="inline-flex items-center justify-center rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground hover:bg-secondary"
+            className="btn-outline inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-sm font-medium text-foreground"
           >
             Ir al inicio
           </a>
@@ -79,19 +109,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#fafbfe", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0d0f22", media: "(prefers-color-scheme: dark)" },
       { name: "author", content: "Cerebiia S.A.S" },
       { property: "og:site_name", content: "Cerebiia S.A.S" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "/og-image.png" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "/og-image.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "preload", as: "image", href: "/logo.png" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap",
       },
     ],
     scripts: [
@@ -101,10 +140,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Cerebiia S.A.S",
+          url: "https://cerebiia.com",
+          logo: "https://cerebiia.com/logo.png",
           description:
-            "Fábrica de software a la medida en Colombia: plataformas internas, integraciones e inteligencia artificial.",
-          areaServed: "CO",
+            "Empresa de ingeniería de software a la medida y plataformas SaaS propias en Colombia: operaciones, integraciones e inteligencia artificial aplicada.",
+          areaServed: ["CO", "LATAM", "US"],
           email: "contacto@cerebiia.com",
+          telephone: "+57 320 957 6723",
+          contactPoint: [
+            {
+              "@type": "ContactPoint",
+              telephone: "+57-320-957-6723",
+              email: "contacto@cerebiia.com",
+              contactType: "sales",
+              availableLanguage: ["Spanish", "English", "Portuguese", "French"],
+            },
+          ],
         }),
       },
     ],
@@ -115,7 +166,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
-const themeScript = `(function(){try{var t=localStorage.getItem('cerebiia-theme');var d=t!=='light';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('cerebiia-theme');var d=t!=='light';document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}try{var h=document.documentElement;h.classList.add('cb-reveal');if(location.pathname!=='/'||sessionStorage.getItem('cb-intro')){h.classList.add('cb-skip-intro');}sessionStorage.setItem('cb-intro','1');}catch(e){document.documentElement.classList.add('cb-skip-intro');}})();`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -138,10 +189,17 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <WhatsAppButton/>
-      <Toaster />
+      <LazyMotion features={domAnimation}>
+        <I18nProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <WhatsAppButton />
+          <Suspense fallback={null}>
+            <ContactModal />
+            <Toaster />
+          </Suspense>
+        </I18nProvider>
+      </LazyMotion>
     </QueryClientProvider>
   );
 }

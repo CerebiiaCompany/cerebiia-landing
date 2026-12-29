@@ -1,183 +1,228 @@
-import { useState } from "react";
-import { motion, AnimatePresence, Variants } from "framer-motion";
+import { SpotlightCard } from "@/components/site/SpotlightCard";
+import { useI18n, type Lang } from "@/lib/i18n";
+import type { CSSProperties } from "react";
 
-const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-};
-
-const staggerContainer: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
-};
-const PARTNERS = [
+export const PARTNERS = [
   { id: 1, name: "EnConcreto", image: "/enconcreto.png" },
-  { id: 2, name: "Norte Aventuras", image: "/norte-aventuras.png" },
+  { id: 2, name: "Norte de Aventuras", image: "/norte-aventuras.png" },
   { id: 3, name: "CENS", image: "/cens.png" },
   { id: 4, name: "Happy BPO", image: "/happy-bpo.png" },
   { id: 5, name: "ASCONFIT", image: "/asconfit.png" },
   { id: 6, name: "ZERO BIKES", image: "/zero-bikes.png" },
 ];
 
-const PROJECTS = [
+type ProjectItem = {
+  client: string;
+  kind: Record<Lang, string>;
+  description: Record<Lang, string>;
+  image: string;
+  span: string;
+};
+
+const PROJECTS: ProjectItem[] = [
   {
-    title: "Diseño y Desarrollo Web de EnConcreto",
-    description: "EnConcreto Bienes & Servicios es una empresa Norte Santandereana dedicada a la fabricación de productos prefabricados en concreto.",
-    color: "bg-brand-cyan/10",
-    image: "/Web_EnConcreto.png",
+    client: "CENS",
+    kind: {
+      es: "Plataforma web y videojuego",
+      en: "Web platform & game",
+      pt: "Plataforma web e jogo",
+      fr: "Plateforme web et jeu",
+    },
+    description: {
+      es: "Experiencia gamificada de los CuidaMundos: el usuario elige a Purita, Jirol o Félix y asume el reto.",
+      en: "Gamified CuidaMundos experience where players pick Purita, Jirol, or Félix and take on the challenge.",
+      pt: "Experiência gamificada dos CuidaMundos: o usuário escolhe Purita, Jirol ou Félix e assume o desafio.",
+      fr: "Expérience ludique CuidaMundos : l'utilisateur choisit Purita, Jirol ou Félix et relève le défi.",
+    },
+    image: "/project-cuidamundos.webp",
+    span: "md:col-span-7",
   },
   {
-    title: "Videojuego Educativo - Norte de Aventuras",
-    description: "Aventúrate con Kra, y conocerás de la historia, cultura, flora y fauna de Norte de Santander.",
-    color: "bg-brand-magenta/10",
-    image: "/Videojuego_Norte de Aventuras.png",
+    client: "Norte de Aventuras",
+    kind: {
+      es: "Videojuego educativo",
+      en: "Educational video game",
+      pt: "Jogo educativo",
+      fr: "Jeu vidéo éducatif",
+    },
+    description: {
+      es: "Con Kra se recorre la historia, la cultura, la flora y la fauna de Norte de Santander.",
+      en: "Players explore the history, culture, flora, and wildlife of Norte de Santander alongside Kra.",
+      pt: "Com Kra, os jogadores exploram a história, a cultura, a flora e a fauna de Norte de Santander.",
+      fr: "Avec Kra, explorez l'histoire, la culture, la flore et la faune du Norte de Santander.",
+    },
+    image: "/project-norte-aventuras.webp",
+    span: "md:col-span-5",
   },
   {
-    title: "Plataforma Web y Videojuego de Cuidamundos",
-    description: "Experiencia gamificada de aventura y aprendizaje sobre los CuidaMundos de CENS. ¡Conviértete en Purita, Jirol o Félix y asume el reto!",
-    color: "bg-brand-blue/10",
-    image: "/Cuidamundos.png",
+    client: "Happy BPO",
+    kind: {
+      es: "Landing para directores",
+      en: "Executive landing page",
+      pt: "Landing para diretores",
+      fr: "Page dédiée aux dirigeants",
+    },
+    description: {
+      es: "Presenta cómo Happify combina automatización y agentes para una atención al cliente medible.",
+      en: "Showcases how Happify blends automation and live agents for measurable customer support.",
+      pt: "Mostra como a Happify combina automação e agentes para um atendimento ao cliente mensurável.",
+      fr: "Présente comment Happify allie automatisation et agents pour un service client mesurable.",
+    },
+    image: "/project-happy-bpo.webp",
+    span: "md:col-span-4",
   },
   {
-    title: "Landing Page para Directores de Happy BPO",
-    description: "En Happify combinan automatización inteligente con agentes motivados para brindar una atención al cliente humana, ágil y medible.",
-    color: "bg-brand-cyan/10",
-    image: "/Landing Happy BPO.png",
+    client: "EnConcreto",
+    kind: {
+      es: "Sitio web corporativo",
+      en: "Corporate website",
+      pt: "Site corporativo",
+      fr: "Site web d'entreprise",
+    },
+    description: {
+      es: "Catálogo y marca para un fabricante de prefabricados en concreto de Norte de Santander.",
+      en: "Product catalog and brand presence for a precast concrete manufacturer in Colombia.",
+      pt: "Catálogo e marca para um fabricante de pré-moldados de concreto na Colômbia.",
+      fr: "Catalogue produits et image de marque pour un fabricant de béton préfabriqué en Colombie.",
+    },
+    image: "/project-enconcreto.webp",
+    span: "md:col-span-4",
   },
   {
-    title: "Diseño y Desarrollo Web de ASCONFIT",
-    description: "ASCONFIT es la primera firma certificada en Cúcuta, ante la Junta Central de Contadores. Con más de 30 años de experiencia y promotora de la Ley ZESE.",
-    color: "bg-brand-magenta/10",
-    image: "/Web de ASCONFIT.png",
-  },
-  {
-    title: "Desarrollo de la Tienda Virtual de ZERO BIKES",
-    description: "Empresa dedicada a fomentar el deporte, la salud y el transporte, amigable con el medio ambiente.",
-    color: "bg-brand-blue/10",
-    image: "/Tienda Virtual de ZERO BIKES.png",
+    client: "ASCONFIT",
+    kind: {
+      es: "Sitio web corporativo",
+      en: "Corporate website",
+      pt: "Site corporativo",
+      fr: "Site web d'entreprise",
+    },
+    description: {
+      es: "Primera firma certificada en Cúcuta ante la Junta Central de Contadores, con más de 30 años de trayectoria.",
+      en: "Certified accounting firm in Cúcuta with over 30 years of industry track record.",
+      pt: "Firma contábil certificada em Cúcuta com mais de 30 anos de trajetória.",
+      fr: "Cabinet comptable certifié à Cúcuta avec plus de 30 ans d'expérience.",
+    },
+    image: "/project-asconfit.webp",
+    span: "md:col-span-4",
   },
 ];
 
-export function ProjectsSection() {
-  const [showProjects, setShowProjects] = useState(false);
-
+/** Prueba social justo después del hero: logos reales de clientes. */
+export function ClientsStrip() {
+  const { t } = useI18n();
   return (
-    <section className="mx-auto max-w-7xl px-5 pb-16 md:pb-24 overflow-hidden">
-      
-      {/* SECCIÓN SUPERIOR: Aliados */}
-      <div className="grid gap-12 md:grid-cols-2 items-center">
-        {/* Izquierda: Texto y Botón */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-50px" }}
-          variants={staggerContainer}
-          className="max-w-md"
-        >
-          <motion.h2 variants={fadeUp} className="text-5xl font-extrabold tracking-tight text-foreground md:text-6xl">
-            +50 Aliados
-          </motion.h2>
-          <motion.p variants={fadeUp} className="mt-6 text-lg text-muted-foreground leading-relaxed">
-            Trabajamos con empresas, instituciones, emprendimientos y organizaciones
-            que han confiado en nuestra visión para llevar sus ideas al siguiente nivel. Nos
-            comprometemos con relaciones a largo plazo y proyectos que generan
-            impacto real.
-          </motion.p>
-          <motion.div variants={fadeUp} className="mt-8">
-            <button
-              onClick={() => setShowProjects(!showProjects)}
-              className="inline-flex items-center justify-center rounded-xl bg-brand-blue/10 px-8 py-3 text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue/20 dark:bg-brand-blue/20 dark:text-white dark:hover:bg-brand-blue/30"
-            >
-              {showProjects ? "Ocultar Proyectos" : "Proyectos"}
-            </button>
-          </motion.div>
-        </motion.div>
+    <div className="flex flex-col gap-5 border-t border-border/80 pt-8 lg:flex-row lg:items-center lg:gap-12">
+      <p className="shrink-0 lg:max-w-[15rem]">
+        <span className="block font-semibold text-foreground">
+          {t(
+            "Más de 50 empresas e instituciones",
+            "50+ companies & institutions",
+            "Mais de 50 empresas e instituições",
+            "Plus de 50 entreprises et institutions",
+          )}
+        </span>
+        <span className="mt-1 block text-sm text-muted-foreground">
+          {t(
+            "ya operan con software de Cerebiia en Colombia.",
+            "already run on Cerebiia software across Colombia.",
+            "já operam com software da Cerebiia na Colômbia.",
+            "utilisent déjà les logiciels Cerebiia en Colombie.",
+          )}
+        </span>
+      </p>
+      <ul className="group/logos grid flex-1 grid-cols-3 items-center gap-2.5 sm:grid-cols-6 sm:gap-3">
+        {PARTNERS.map((partner) => (
+          <li
+            key={partner.id}
+            className="flex h-12 items-center justify-center overflow-hidden rounded-xl bg-white/80 p-2 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_12px_28px_-14px_rgb(15_23_42/0.14)] group-hover/logos:opacity-55 hover:!opacity-100 sm:h-14 sm:p-2.5 md:h-16 dark:border dark:border-border/70 dark:bg-white/95"
+          >
+            <img
+              src={partner.image}
+              alt={partner.name}
+              className="max-h-full w-auto max-w-full object-contain"
+              loading="lazy"
+              decoding="async"
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-       {/* Derecha: Cuadrícula de 6 Logos */}
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-50px" }}
-          variants={staggerContainer}
-          className="grid grid-cols-3 gap-3 md:gap-4"
+export function ProjectsSection() {
+  const { t, pick } = useI18n();
+  return (
+    <section id="proyectos" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-5 sm:py-20 md:py-28">
+      <div className="flex flex-col gap-4 sm:gap-5 md:flex-row md:items-end md:justify-between">
+        <h2
+          data-reveal="mask"
+          className="display-wide max-w-2xl text-[1.9rem] leading-[1.08] font-bold sm:text-4xl md:text-5xl"
         >
-          {PARTNERS.map((partner) => (
-            <motion.div
-              variants={fadeUp}
-              key={partner.id}
-              // Cambiamos p-4 a p-2 para dar más espacio interno
-              className="aspect-square flex flex-col items-center justify-center rounded-2xl bg-brand-blue/5 dark:bg-brand-blue/10 p-2 md:p-3 transition-transform hover:scale-105 border border-border/50"
-            >
-              <img 
-                src={partner.image} 
-                alt={`Logo de ${partner.name}`} 
-                // Aumentamos el tamaño al máximo ancho y alto proporcional
-                className="w-[85%] h-[75%] object-contain mb-1" 
-                loading="lazy"
-              />
-              <span className="text-[11px] font-semibold text-brand-blue dark:text-white/80 text-center leading-tight">
-                {partner.name}
-              </span>
-            </motion.div>
-          ))}
-        </motion.div>
+          {t(
+            "Proyectos que ya están en uso",
+            "Projects already in production",
+            "Projetos já em operação",
+            "Projets déjà en production",
+          )}
+        </h2>
+        <p
+          data-reveal="up"
+          style={{ "--d": 150 } as CSSProperties}
+          className="max-w-md text-lg leading-relaxed text-muted-foreground"
+        >
+          {t(
+            "Plataformas web, aplicaciones y videojuegos para empresas e instituciones que confiaron en nosotros.",
+            "Web platforms, applications, and interactive games shipped for organizations that trusted our team.",
+            "Plataformas web, aplicações e jogos desenvolvidos para empresas e instituições que confiaram em nós.",
+            "Plateformes web, applications et jeux conçus pour des entreprises et institutions qui nous font confiance.",
+          )}
+        </p>
       </div>
 
-      {/* SECCIÓN INFERIOR: Proyectos (Se despliega al hacer clic) */}
-      <AnimatePresence>
-        {showProjects && (
-          <motion.div
-            initial={{ opacity: 0, height: 0, marginTop: 0 }}
-            animate={{ opacity: 1, height: "auto", marginTop: 80 }}
-            exit={{ opacity: 0, height: 0, marginTop: 0 }}
-            className="overflow-hidden"
-          >
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={staggerContainer}
+      <div className="mt-12 grid gap-x-6 gap-y-10 md:grid-cols-12">
+        {PROJECTS.map((project, i) => (
+          <article key={project.client} className={`group ${project.span}`}>
+            <SpotlightCard
+              data-reveal="wipe"
+              style={{ "--d": i < 2 ? i * 120 : (i - 2) * 120 } as CSSProperties}
+              className="cb-surface-card overflow-hidden transition-[border-color,transform,box-shadow] duration-300 ease-out group-hover:-translate-y-1 group-hover:border-brand-cyan/45"
             >
-              {/* Encabezado de Proyectos */}
-              <div className="mb-12 max-w-4xl">
-                <motion.span variants={fadeUp} className="inline-flex rounded-md bg-secondary px-3 py-1 text-sm font-semibold text-foreground">
-                  Tecnología. Estrategia. Propósito.
-                </motion.span>
-                <motion.h2 variants={fadeUp} className="mt-6 text-4xl font-bold leading-tight md:text-5xl">
-                  Proyectos Desarrollados con <span className="text-brand-blue">Empresas</span> que Confían en Nuestra Visión
-                </motion.h2>
-                <motion.p variants={fadeUp} className="mt-6 text-lg text-muted-foreground leading-relaxed">
-                  En CEREBIIA desarrollamos soluciones tecnológicas que responden a necesidades reales de empresas, instituciones y organizaciones. Cada proyecto refleja nuestra filosofía: entender profundamente el problema, diseñar experiencias intuitivas y construir tecnología que potencie procesos, decisiones y resultados.
-                </motion.p>
+              <div className="relative overflow-hidden">
+                <img
+                  src={project.image}
+                  alt={`${pick(project.kind)} — ${project.client}`}
+                  className={`w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${
+                    i < 2
+                      ? "aspect-[16/10] object-center sm:aspect-auto sm:h-72 lg:h-[22rem]"
+                      : "aspect-[16/9] object-top"
+                  }`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 via-black/10 to-transparent opacity-55 transition-opacity duration-500 group-hover:opacity-75"
+                  aria-hidden
+                />
+                <span className="absolute bottom-3 left-3 rounded-full border border-white/25 bg-black/55 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
+                  {pick(project.kind)}
+                </span>
               </div>
-
-              {/* Cuadrícula de Proyectos */}
-              <motion.div variants={staggerContainer} className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {PROJECTS.map((project, idx) => (
-                  <motion.article variants={fadeUp} key={idx} className="bento flex flex-col overflow-hidden bg-card">
-                    <div className={`aspect-[16/10] w-full ${project.color} overflow-hidden border-b border-border/50`}>
-                      <img 
-                        src={project.image} 
-                        alt={project.title} 
-                        className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-105" 
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="flex flex-1 flex-col p-6">
-                      <h3 className="text-xl font-bold leading-tight text-foreground">{project.title}</h3>
-                      <p className="mt-3 flex-1 text-sm text-muted-foreground">{project.description}</p>
-                    </div>
-                  </motion.article>
-                ))}
-              </motion.div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+            </SpotlightCard>
+            <div
+              data-reveal="up"
+              style={{ "--d": (i < 2 ? i * 120 : (i - 2) * 120) + 180 } as CSSProperties}
+            >
+              <h3 className="mt-4 text-xl font-bold transition-colors group-hover:text-brand-cyan">
+                {project.client}
+              </h3>
+              <p className="mt-1.5 max-w-xl text-[15px] leading-relaxed text-muted-foreground">
+                {pick(project.description)}
+              </p>
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

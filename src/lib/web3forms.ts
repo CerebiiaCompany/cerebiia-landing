@@ -34,6 +34,7 @@ export async function sendToWeb3Forms(payload: Web3FormsPayload): Promise<void> 
     body: JSON.stringify({
       access_key: ACCESS_KEY,
       from_name: "Sitio web de Cerebiia",
+      botcheck: "",
       ...payload,
     }),
   });

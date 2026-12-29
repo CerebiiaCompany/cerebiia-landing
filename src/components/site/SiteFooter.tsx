@@ -213,10 +213,10 @@ export function SiteFooter() {
                 <MapPin className="size-3.5 shrink-0 text-brand-cyan" aria-hidden />
                 <span>
                   {t(
-                    "Colombia · Proyectos en LATAM y EE. UU.",
-                    "Colombia · Projects across LATAM & US",
-                    "Colômbia · Projetos na LATAM e EUA",
-                    "Colombie · Projets en LATAM et aux États-Unis",
+                    "Cúcuta, Colombia · Proyectos en LATAM y EE. UU.",
+                    "Cúcuta, Colombia · Projects across LATAM & US",
+                    "Cúcuta, Colômbia · Projetos na LATAM e EUA",
+                    "Cúcuta, Colombie · Projets en LATAM et aux États-Unis",
                   )}
                 </span>
               </li>

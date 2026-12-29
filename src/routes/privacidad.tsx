@@ -14,9 +14,9 @@ export const Route = createFileRoute("/privacidad")({
         content:
           "Política de tratamiento de datos personales de Cerebiia S.A.S conforme a la Ley 1581 de 2012 de Colombia.",
       },
-      { property: "og:url", content: "/privacidad" },
+      { property: "og:url", content: "https://cerebiia.com/privacidad" },
     ],
-    links: [{ rel: "canonical", href: "/privacidad" }],
+    links: [{ rel: "canonical", href: "https://cerebiia.com/privacidad" }],
   }),
   component: PrivacyPage,
 });

@@ -13,9 +13,15 @@ import {
   Mail,
   MessageCircle,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappUrl } from "@/lib/contact";
 import { CHANNELS, PROJECT_TYPES, TIME_SLOTS } from "@/lib/estimate";
+import {
+  checkFormGuard,
+  guardErrorMessage,
+  recordFormSubmission,
+  useFormCooldown,
+} from "@/lib/formGuard";
 import { submitAppointment } from "@/lib/leads.functions";
 import { appointmentSchema } from "@/lib/leads.schemas";
 import { sendToWeb3Forms, submitEverywhere } from "@/lib/web3forms";
@@ -350,6 +356,9 @@ function QuoteForm() {
   const [contact, setContact] = useState(EMPTY);
   const [projectType, setProjectType] = useState("software-medida");
   const [need, setNeed] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const mountedAt = useRef(Date.now());
+  const cooldown = useFormCooldown();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [invalidField, setInvalidField] = useState<string | null>(null);
@@ -362,7 +371,25 @@ function QuoteForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
+
     const request = { ...contact, projectType, need };
+    const fingerprint = `quote:${contact.email.trim().toLowerCase()}:${need.trim().toLowerCase()}`;
+    const blocked = checkFormGuard({
+      honeypot,
+      mountedAt: mountedAt.current,
+      fingerprint,
+    });
+    if (blocked) {
+      if (blocked.kind === "honeypot") {
+        // Silenciosamente finge éxito para atrapar bots sin alertarlos
+        setSentTo(contact.email || CONTACT_EMAIL);
+        return;
+      }
+      setError(guardErrorMessage(blocked, t));
+      return;
+    }
+
     const problem = quote.validateDetailed(request);
     setError(problem?.message ?? "");
     setInvalidField(problem?.field ?? null);
@@ -375,7 +402,9 @@ function QuoteForm() {
 
     setSending(true);
     try {
-      setSentTo(await quote.send(request));
+      const targetEmail = await quote.send(request);
+      recordFormSubmission(fingerprint);
+      setSentTo(targetEmail);
       setContact(EMPTY);
       setNeed("");
     } catch {
@@ -416,6 +445,7 @@ function QuoteForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-5">
+      <HoneypotField value={honeypot} onChange={setHoneypot} />
       <Chips
         label={t("¿Qué necesita?", "What do you need?", "Do que você precisa?", "De quoi avez-vous besoin ?")}
         options={projectTypes}
@@ -452,6 +482,7 @@ function QuoteForm() {
 
       <SubmitBlock
         sending={sending}
+        cooldown={cooldown}
         label={t(
           "Enviar solicitud de cotización",
           "Send quote request",
@@ -472,6 +503,9 @@ function ScheduleForm() {
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState(TIME_SLOTS[0]?.id ?? "08-10");
   const [channel, setChannel] = useState("video");
+  const [honeypot, setHoneypot] = useState("");
+  const mountedAt = useRef(Date.now());
+  const cooldown = useFormCooldown();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [invalidField, setInvalidField] = useState<string | null>(null);
@@ -484,8 +518,25 @@ function ScheduleForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     setError("");
     setInvalidField(null);
+
+    const fingerprint = `appt:${contact.email.trim().toLowerCase()}:${date}:${topic.trim().toLowerCase()}`;
+    const blocked = checkFormGuard({
+      honeypot,
+      mountedAt: mountedAt.current,
+      fingerprint,
+    });
+    if (blocked) {
+      if (blocked.kind === "honeypot") {
+        setSentTo(contact.email || CONTACT_EMAIL);
+        return;
+      }
+      setError(guardErrorMessage(blocked, t));
+      return;
+    }
+
     const parsed = appointmentSchema.safeParse({
       ...contact,
       preferredDate: date,
@@ -493,6 +544,7 @@ function ScheduleForm() {
       channel,
       topic,
       notes: "",
+      botcheck: honeypot,
     });
     if (!parsed.success) {
       const badField = String(parsed.error.issues[0]?.path[0] ?? "");
@@ -523,6 +575,7 @@ function ScheduleForm() {
           }),
         "No pudimos agendar su sesión.",
       );
+      recordFormSubmission(fingerprint);
       setSentTo(data.email);
       setContact(EMPTY);
       setTopic("");
@@ -560,6 +613,7 @@ function ScheduleForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <HoneypotField value={honeypot} onChange={setHoneypot} />
       <Field label={t("Tema de la sesión", "Session topic", "Tema da sessão", "Sujet de la session")}>
         <input
           name="topic"
@@ -617,6 +671,7 @@ function ScheduleForm() {
 
       <SubmitBlock
         sending={sending}
+        cooldown={cooldown}
         label={t("Solicitar la sesión", "Request session", "Solicitar sessão", "Demander la session")}
       />
     </form>
@@ -683,18 +738,65 @@ function ContactInputs({
   );
 }
 
-function SubmitBlock({ sending, label }: { sending: boolean; label: string }) {
+function HoneypotField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+    >
+      <label>
+        Website
+        <input
+          type="text"
+          name="botcheck"
+          tabIndex={-1}
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    </div>
+  );
+}
+
+function SubmitBlock({
+  sending,
+  cooldown,
+  label,
+}: {
+  sending: boolean;
+  cooldown: number;
+  label: string;
+}) {
   const { t } = useI18n();
+  const disabled = sending || cooldown > 0;
   return (
     <div className="space-y-3 pt-1">
       <button
         type="submit"
-        disabled={sending}
-        className="btn-solid group inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold disabled:opacity-70"
+        disabled={disabled}
+        className="btn-solid group inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-65"
       >
         {sending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-        <span>{sending ? t("Enviando…", "Sending…", "Enviando…", "Envoi…") : label}</span>
-        {!sending ? (
+        <span>
+          {sending
+            ? t("Enviando…", "Sending…", "Enviando…", "Envoi…")
+            : cooldown > 0
+              ? t(
+                  `Espere ${cooldown} s para enviar otra solicitud`,
+                  `Wait ${cooldown}s before sending again`,
+                  `Aguarde ${cooldown}s para enviar novamente`,
+                  `Patientez ${cooldown} s avant un nouvel envoi`,
+                )
+              : label}
+        </span>
+        {!disabled ? (
           <ArrowRight
             className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
             aria-hidden

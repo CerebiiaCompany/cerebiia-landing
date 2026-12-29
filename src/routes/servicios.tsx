@@ -20,21 +20,24 @@ import { useI18n, type Lang } from "@/lib/i18n";
 export const Route = createFileRoute("/servicios")({
   head: () => ({
     meta: [
-      { title: "Servicios de desarrollo — Cerebiia S.A.S" },
+      { title: "Servicios de desarrollo de software en Cúcuta y Colombia — Cerebiia S.A.S" },
       {
         name: "description",
         content:
-          "Desarrollo de software a la medida, integraciones con ERP y CRM, IA aplicada, apps móviles, datos y soporte continuo para empresas en Colombia.",
+          "Desarrollo de software a la medida, integraciones con ERP y CRM, IA aplicada, apps móviles, tableros de datos y soporte continuo en Cúcuta, Norte de Santander y Colombia.",
       },
-      { property: "og:title", content: "Servicios de desarrollo — Cerebiia S.A.S" },
+      {
+        property: "og:title",
+        content: "Servicios de desarrollo de software en Cúcuta y Colombia — Cerebiia S.A.S",
+      },
       {
         property: "og:description",
         content:
-          "Capacidades de Cerebiia: software a la medida, integraciones, IA aplicada, móvil, datos y soporte.",
+          "Capacidades de ingeniería de Cerebiia: software a la medida, integraciones, IA aplicada, apps móviles, datos y soporte con SLA.",
       },
-      { property: "og:url", content: "/servicios" },
+      { property: "og:url", content: "https://cerebiia.com/servicios" },
     ],
-    links: [{ rel: "canonical", href: "/servicios" }],
+    links: [{ rel: "canonical", href: "https://cerebiia.com/servicios" }],
   }),
   component: ServiciosPage,
 });

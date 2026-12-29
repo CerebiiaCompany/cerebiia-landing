@@ -2,13 +2,19 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "framer-motion";
 import { Calculator, CalendarDays, CheckCircle2, Loader2, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { submitAppointment } from "@/lib/leads.functions";
 import { appointmentSchema } from "@/lib/leads.schemas";
 import { CHANNELS, TIME_SLOTS } from "@/lib/estimate";
+import {
+  checkFormGuard,
+  guardErrorMessage,
+  recordFormSubmission,
+  useFormCooldown,
+} from "@/lib/formGuard";
 import { useFormOptions, useI18n } from "@/lib/i18n";
 import { sendToWeb3Forms, submitEverywhere } from "@/lib/web3forms";
-import { whatsappUrl } from "@/lib/contact";
+import { CONTACT_EMAIL, whatsappUrl } from "@/lib/contact";
 import { Chips, Field } from "@/components/site/formFields";
 import { fieldClass } from "@/components/site/formStyles";
 import { translateValidationError, useSendQuote } from "@/components/site/useSendQuote";
@@ -46,6 +52,9 @@ export function ContactModal() {
   const [slot, setSlot] = useState(TIME_SLOTS[0]?.id ?? "08-10");
   const [channel, setChannel] = useState("video");
   const [subject, setSubject] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const openedAt = useRef(Date.now());
+  const cooldown = useFormCooldown();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [invalidField, setInvalidField] = useState<string | null>(null);
@@ -54,8 +63,10 @@ export function ContactModal() {
   // Cada apertura empieza limpia; el tema puede venir del botón que la abrió.
   useEffect(() => {
     if (!open) return;
+    openedAt.current = Date.now();
     setError("");
     setInvalidField(null);
+    setHoneypot("");
     setSentTo(null);
     setSubject(topic);
   }, [open, topic]);
@@ -67,8 +78,28 @@ export function ContactModal() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     setError("");
     setInvalidField(null);
+
+    const fingerprint =
+      mode === "cotizar"
+        ? `quote:${contact.email.trim().toLowerCase()}:${need.trim().toLowerCase()}`
+        : `appt:${contact.email.trim().toLowerCase()}:${date}:${subject.trim().toLowerCase()}`;
+
+    const blocked = checkFormGuard({
+      honeypot,
+      mountedAt: openedAt.current,
+      fingerprint,
+    });
+    if (blocked) {
+      if (blocked.kind === "honeypot") {
+        setSentTo({ mode, email: contact.email || CONTACT_EMAIL });
+        return;
+      }
+      setError(guardErrorMessage(blocked, t));
+      return;
+    }
 
     if (mode === "cotizar") {
       const request = { ...contact, projectType, need };
@@ -81,7 +112,7 @@ export function ContactModal() {
         }
         return;
       }
-      await track(() => quote.send(request));
+      await track(() => quote.send(request), fingerprint);
       return;
     }
 
@@ -92,6 +123,7 @@ export function ContactModal() {
       channel,
       topic: subject,
       notes: "",
+      botcheck: honeypot,
     });
     if (!parsed.success) {
       const badField = String(parsed.error.issues[0]?.path[0] ?? "");
@@ -122,14 +154,15 @@ export function ContactModal() {
         "No pudimos enviar su solicitud.",
       );
       return data.email;
-    });
+    }, fingerprint);
   }
 
   /** Ejecuta un envío que devuelve el correo al que se responderá. */
-  async function track(submit: () => Promise<string>) {
+  async function track(submit: () => Promise<string>, fingerprint: string) {
     setSending(true);
     try {
       const email = await submit();
+      recordFormSubmission(fingerprint);
       setSentTo({ mode, email });
       setContact(EMPTY_CONTACT);
       setNeed("");
@@ -168,6 +201,22 @@ export function ContactModal() {
             <Success mode={sentTo.mode} email={sentTo.email} />
           ) : (
             <form onSubmit={handleSubmit} className="px-5 pt-6 pb-6 sm:px-8 sm:pt-7" noValidate>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+              >
+                <label>
+                  Website
+                  <input
+                    type="text"
+                    name="botcheck"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </label>
+              </div>
               <Dialog.Title className="display-wide pr-8 text-2xl font-bold">
                 {mode === "cotizar"
                   ? t("Cotice su proyecto", "Request a quote", "Orce seu projeto", "Demandez un devis")
@@ -371,15 +420,22 @@ export function ContactModal() {
 
               <button
                 type="submit"
-                disabled={sending}
-                className="btn-solid mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-[15px] font-semibold disabled:opacity-70"
+                disabled={sending || cooldown > 0}
+                className="btn-solid mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-65"
               >
                 {sending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
                 {sending
                   ? t("Enviando…", "Sending…", "Enviando…", "Envoi…")
-                  : mode === "cotizar"
-                    ? t("Enviar solicitud de cotización", "Send quote request", "Enviar orçamento", "Envoyer le devis")
-                    : t("Solicitar la sesión", "Request session", "Solicitar sessão", "Demander la session")}
+                  : cooldown > 0
+                    ? t(
+                        `Espere ${cooldown} s para enviar otro`,
+                        `Wait ${cooldown}s before sending again`,
+                        `Aguarde ${cooldown}s para enviar novamente`,
+                        `Patientez ${cooldown} s avant un nouvel envoi`,
+                      )
+                    : mode === "cotizar"
+                      ? t("Enviar solicitud de cotización", "Send quote request", "Enviar orçamento", "Envoyer le devis")
+                      : t("Solicitar la sesión", "Request session", "Solicitar sessão", "Demander la session")}
               </button>
 
               <p className="mt-4 text-center text-sm text-muted-foreground">

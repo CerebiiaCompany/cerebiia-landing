@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin")({
         name: "description",
         content: "Panel interno de Cerebiia S.A.S para revisar cotizaciones y citas recibidas.",
       },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow" },
       { property: "og:title", content: "Panel de solicitudes — Cerebiia S.A.S" },
       { property: "og:description", content: "Panel interno de cotizaciones y citas." },
       { property: "og:url", content: "/admin" },

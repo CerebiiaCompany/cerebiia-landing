@@ -30,27 +30,90 @@ const ClosingSection = lazy(() =>
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Cerebiia S.A.S — Software a la medida en Colombia" },
+      { title: "Cerebiia S.A.S — Desarrollo de software a la medida en Cúcuta y Colombia" },
       {
         name: "description",
         content:
-          "Cerebiia S.A.S construye software a la medida, integraciones e IA para empresas colombianas. Cotice su proyecto en línea y agende una sesión con el equipo.",
+          "Empresa de desarrollo de software a la medida en Cúcuta, Norte de Santander y Colombia. Plataformas web, apps móviles, integraciones ERP/CRM, IA aplicada y 5 plataformas SaaS propias.",
       },
-      { property: "og:title", content: "Cerebiia S.A.S — Software a la medida en Colombia" },
+      {
+        name: "keywords",
+        content:
+          "desarrollo de software Cúcuta, empresa de software Cúcuta, software a la medida Colombia, desarrollo de aplicaciones Norte de Santander, integraciones ERP CRM, inteligencia artificial empresas Colombia, Cerebiia",
+      },
+      {
+        property: "og:title",
+        content: "Cerebiia S.A.S — Desarrollo de software a la medida en Cúcuta y Colombia",
+      },
       {
         property: "og:description",
         content:
-          "Cotizador interactivo, brief guiado y agenda directa con el equipo de desarrollo de Cerebiia.",
+          "Diseñamos software a la medida, integraciones e IA aplicada para empresas en Cúcuta, Colombia y Latinoamérica. Cotice su proyecto o agende una sesión técnica.",
       },
-      { property: "og:url", content: "/" },
+      { property: "og:url", content: "https://cerebiia.com/" },
       { property: "og:type", content: "website" },
-      { name: "twitter:title", content: "Cerebiia S.A.S — Software a la medida" },
+      {
+        name: "twitter:title",
+        content: "Cerebiia S.A.S — Desarrollo de software en Cúcuta y Colombia",
+      },
       {
         name: "twitter:description",
-        content: "Cotice su proyecto de software en minutos y agende con el equipo de Cerebiia.",
+        content:
+          "Software a la medida, integraciones, IA aplicada y plataformas propias para empresas en Colombia.",
       },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [{ rel: "canonical", href: "https://cerebiia.com/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: [
+            {
+              "@type": "Question",
+              name: "¿Cómo se define el presupuesto y la forma de pago?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "En la fase de descubrimiento definimos un alcance claro con rango de inversión y cronograma por escrito. Trabajamos por hitos verificables o sprints quincenales sin cobros ocultos.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿Cuánto tarda ver una primera versión funcionando?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "En las semanas 2 y 3 ya cuenta con un prototipo navegable. Desde ahí entregamos demos funcionales cada dos semanas; la mayoría de las primeras versiones salen entre 6 y 12 semanas.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿De quién es el código fuente cuando desarrollan a la medida?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "En todo proyecto de desarrollo a la medida, el 100 % del código fuente, los repositorios y la propiedad intelectual quedan a nombre de su empresa.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿Qué ocurre después de lanzar a producción?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Acompañamos la salida en vivo, capacitamos a su equipo y ofrecemos planes de soporte, monitoreo continuo y evolución trimestral con SLA definidos.",
+              },
+            },
+            {
+              "@type": "Question",
+              name: "¿Trabajan únicamente con empresas en Colombia?",
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: "Nuestra base de ingeniería está en Cúcuta, Colombia, y trabajamos de forma remota con empresas en toda Colombia, Latinoamérica, Estados Unidos y Europa.",
+              },
+            },
+          ],
+        }),
+      },
+    ],
   }),
   component: Index,
 });

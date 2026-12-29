@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { appointmentSchema, quoteSchema, statusSchema } from "@/lib/leads.schemas";
 import { calculateEstimate } from "@/lib/estimate";
-import { assertStaff, createPublicServerClient } from "@/lib/leads.server";
+import { assertIpRateLimit, assertStaff, createPublicServerClient } from "@/lib/leads.server";
 
 export const submitQuote = createServerFn({ method: "POST" })
   .validator((input: unknown) => quoteSchema.parse(input))
   .handler(async ({ data }) => {
+    assertIpRateLimit(getRequest());
     const estimate = calculateEstimate({
       projectType: data.projectType,
       scopeModules: data.scopeModules,
@@ -46,6 +48,7 @@ export const submitQuote = createServerFn({ method: "POST" })
 export const submitAppointment = createServerFn({ method: "POST" })
   .validator((input: unknown) => appointmentSchema.parse(input))
   .handler(async ({ data }) => {
+    assertIpRateLimit(getRequest());
     const supabase = createPublicServerClient();
     const { error } = await supabase.from("appointments").insert({
       full_name: data.fullName,

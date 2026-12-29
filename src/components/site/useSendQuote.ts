@@ -1,5 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { PROJECT_TYPES } from "@/lib/estimate";
+import { isMeaningfulText } from "@/lib/formGuard";
 import { useI18n } from "@/lib/i18n";
 import { submitQuote } from "@/lib/leads.functions";
 import { quoteSchema } from "@/lib/leads.schemas";
@@ -36,12 +37,19 @@ export function translateValidationError(
         "Informe um e-mail válido.",
         "Veuillez saisir une adresse e-mail valide.",
       );
+    case "phone":
+      return t(
+        "Ingrese un teléfono válido (7 a 15 dígitos) o déjelo vacío.",
+        "Enter a valid phone number (7–15 digits) or leave it blank.",
+        "Informe um telefone válido (7 a 15 dígitos) ou deixe em branco.",
+        "Indiquez un numéro valide (7 à 15 chiffres) ou laissez vide.",
+      );
     case "preferredDate":
       return t(
-        "Seleccione una fecha para la sesión.",
-        "Please select a date for the session.",
-        "Selecione uma data para a sessão.",
-        "Veuillez choisir une date pour la session.",
+        "Seleccione una fecha válida a partir de hoy.",
+        "Please select a valid date starting from today.",
+        "Selecione uma data válida a partir de hoje.",
+        "Veuillez choisir une date valide à partir d'aujourd'hui.",
       );
     case "topic":
       return t(
@@ -80,14 +88,14 @@ function parseQuote({ need, projectType, ...contact }: QuoteRequest, t: Translat
       field,
     };
   }
-  if (need.trim().length < 10) {
+  if (!isMeaningfulText(need, 15)) {
     return {
       data: null,
       error: t(
-        "Cuéntenos en una frase qué necesita.",
-        "Tell us in one sentence what you need.",
-        "Conte em uma frase do que você precisa.",
-        "Expliquez en une phrase votre besoin.",
+        "Cuéntenos en al menos una frase clara qué necesita (mín. 15 caracteres).",
+        "Tell us clearly in at least one sentence what you need (min. 15 characters).",
+        "Conte em pelo menos uma frase clara do que precisa (mín. 15 caracteres).",
+        "Expliquez clairement votre besoin en une phrase (min. 15 caractères).",
       ),
       field: "need",
     };

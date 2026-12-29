@@ -1,0 +1,21 @@
+# Dependencias y artefactos locales
+node_modules
+.output
+.nitro
+.tanstack
+.wrangler
+dist
+
+# Variables locales con secretos (nunca meter .env en la imagen)
+.env
+.env.*
+!.env.example
+
+# Control de versiones, editor y logs
+.git
+.gitignore
+.vscode
+.idea
+*.log
+.DS_Store
+Thumbs.db

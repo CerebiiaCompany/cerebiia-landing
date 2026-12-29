@@ -33,8 +33,8 @@ function isLang(value: string | null): value is Lang {
 }
 
 const TITLES: Record<Lang, string> = {
-  es: "Cerebiia S.A.S — Software a la medida en Colombia",
-  en: "Cerebiia S.A.S — Custom Software Engineering",
+  es: "Cerebiia S.A.S — Desarrollo de software a la medida en Cúcuta y Colombia",
+  en: "Cerebiia S.A.S — Custom Software Engineering in Colombia",
   pt: "Cerebiia S.A.S — Engenharia de Software sob Medida",
   fr: "Cerebiia S.A.S — Ingénierie Logicielle Sur Mesure",
 };
